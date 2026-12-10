@@ -19,13 +19,12 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
 
-      - name: Check files and build APK
-        run: |
-          ls -la
-          chmod +x gradlew
-          ./gradlew assembleDebug
+      - name: Set up Gradle
+        uses: gradle/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
