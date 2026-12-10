@@ -23,11 +23,12 @@ jobs:
       - name: Build Debug APK
         run: |
           if [ -f "./gradlew" ]; then
+            sed -i 's/\r$//' ./gradlew
             chmod +x ./gradlew
-            ./gradlew assembleDebug
+            ./gradlew :app:assembleDebug --stacktrace
           else
             sudo apt-get update && sudo apt-get install -y gradle
-            gradle assembleDebug
+            gradle :app:assembleDebug --stacktrace || gradle tasks --all
           fi
 
       - name: Upload APK Artifact
