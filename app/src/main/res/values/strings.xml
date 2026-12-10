@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">QuickBill</string>
+    <string name="tagline">Smart WhatsApp Bills &amp; AI Receipts</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="tab_ledger">Ledger</string>
+    <string name="tab_scan">AI Scan</string>
+    <string name="tab_create">New Bill</string>
+    <string name="tab_settings">Business</string>
+    <string name="cd_app_logo">QuickBill app illustration</string>
+    <string name="cd_empty_ledger">No bills or receipts yet</string>
+    <string name="cd_scan_photo">Choose receipt photo</string>
+    <string name="cd_take_photo">Capture receipt photo</string>
+    <string name="cd_send_whatsapp">Send via WhatsApp</string>
+    <string name="cd_share_image">Share receipt card image</string>
+    <string name="cd_copy_message">Copy WhatsApp message</string>
+    <string name="cd_delete_record">Delete record</string>
+    <string name="cd_edit_record">Edit record</string>
+    <string name="cd_back">Navigate back</string>
+</resources>

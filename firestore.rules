@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 80 &&
+             data.defaultCurrency is string && data.defaultCurrency.size() >= 1 && data.defaultCurrency.size() <= 8 &&
+             data.paymentNote is string && data.paymentNote.size() <= 300 &&
+             data.defaultTaxPercent is number && data.defaultTaxPercent >= 0 && data.defaultTaxPercent <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLineItemElement(item) {
+      return item is map &&
+             item.keys().hasAll(['name', 'qty', 'unitPrice']) &&
+             item.keys().hasOnly(['name', 'qty', 'unitPrice']) &&
+             item.name is string && item.name.size() >= 1 && item.name.size() <= 120 &&
+             item.qty is number && item.qty > 0 && item.qty <= 100000 &&
+             item.unitPrice is number && item.unitPrice >= 0 && item.unitPrice <= 10000000;
+    }
+
+    function isValidRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.recordType in ['BILL', 'RECEIPT'] &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 30 &&
+             data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 100 &&
+             data.partyPhone is string && data.partyPhone.size() <= 30 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 8 &&
+             data.status in ['PENDING', 'SENT', 'PAID', 'LOGGED'] &&
+             data.lineItems is list && data.lineItems.size() <= 30 &&
+             (data.lineItems.size() == 0 || isValidLineItemElement(data.lineItems[0])) &&
+             data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000 &&
+             data.taxPercent is number && data.taxPercent >= 0 && data.taxPercent <= 100 &&
+             data.taxAmount is number && data.taxAmount >= 0 && data.taxAmount <= 100000000 &&
+             data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 100000000 &&
+             data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000000 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.whatsappMessage is string && data.whatsappMessage.size() <= 2000 &&
+             data.aiSummary is string && data.aiSummary.size() <= 400 &&
+             data.issueDateText is string && data.issueDateText.size() >= 1 && data.issueDateText.size() <= 40 &&
+             data.sourceMethod in ['MANUAL', 'AI_SCAN', 'AI_TEXT'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'businessName', 'defaultCurrency',
+                         'paymentNote', 'defaultTaxPercent', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'businessName', 'defaultCurrency',
+                         'paymentNote', 'defaultTaxPercent', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'businessName', 'defaultCurrency', 'paymentNote',
+                         'defaultTaxPercent', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'recordType', 'invoiceNumber', 'partyName',
+                           'partyPhone', 'category', 'currency', 'status',
+                           'lineItems', 'subtotal', 'taxPercent', 'taxAmount',
+                           'discountAmount', 'totalAmount', 'notes',
+                           'whatsappMessage', 'aiSummary', 'issueDateText',
+                           'sourceMethod', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'recordType', 'invoiceNumber', 'partyName',
+                           'partyPhone', 'category', 'currency', 'status',
+                           'lineItems', 'subtotal', 'taxPercent', 'taxAmount',
+                           'discountAmount', 'totalAmount', 'notes',
+                           'whatsappMessage', 'aiSummary', 'issueDateText',
+                           'sourceMethod', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         isValidRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().sourceMethod == existing().sourceMethod && (
+                           // Action: Edit bill or receipt details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'recordType', 'invoiceNumber', 'partyName', 'partyPhone',
+                             'category', 'currency', 'status', 'lineItems', 'subtotal',
+                             'taxPercent', 'taxAmount', 'discountAmount', 'totalAmount',
+                             'notes', 'whatsappMessage', 'aiSummary', 'issueDateText',
+                             'updatedAt'
+                           ]) ||
+                           // Action: Quick status update (Paid / Sent / Pending)
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'updatedAt'
+                           ]) ||
+                           // Action: Update WhatsApp message and mark Sent
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'whatsappMessage', 'status', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+    }
+  }
+}

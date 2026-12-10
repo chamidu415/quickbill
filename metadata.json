@@ -1,0 +1,6 @@
+{
+  "name": "QuickBill",
+  "description": "Smart WhatsApp bill and receipt manager with AI receipt scanning and instant WhatsApp invoicing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

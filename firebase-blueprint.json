@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "UserBusinessProfile": {
+      "title": "UserBusinessProfile",
+      "description": "Authenticated user's business profile and billing defaults for WhatsApp invoices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Display business or sender name shown on WhatsApp bills."
+        },
+        "defaultCurrency": {
+          "type": "string",
+          "description": "Default currency symbol (e.g., $, €, £, ₹, Rs.)."
+        },
+        "paymentNote": {
+          "type": "string",
+          "description": "Default payment instructions appended to WhatsApp bills."
+        },
+        "defaultTaxPercent": {
+          "type": "number",
+          "description": "Default tax percentage applied to new bills."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "businessName",
+        "defaultCurrency",
+        "paymentNote",
+        "defaultTaxPercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BillRecord": {
+      "title": "BillRecord",
+      "description": "A customer bill/invoice or scanned expense receipt belonging to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "recordType": {
+          "type": "string",
+          "enum": ["BILL", "RECEIPT"],
+          "description": "Whether this record is an outgoing customer bill or an incoming/scanned receipt."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "description": "Short reference number such as INV-1042 or RCP-2081."
+        },
+        "partyName": {
+          "type": "string",
+          "description": "Customer name for bills or merchant/vendor name for receipts."
+        },
+        "partyPhone": {
+          "type": "string",
+          "description": "Optional WhatsApp phone number with country code."
+        },
+        "category": {
+          "type": "string",
+          "description": "Expense or billing category."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency symbol used for amounts."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "SENT", "PAID", "LOGGED"],
+          "description": "Current settlement or logging status."
+        },
+        "lineItems": {
+          "type": "array",
+          "description": "Bounded list (max 30) of line items with name, qty, and unitPrice."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Sum of line items before tax and discount."
+        },
+        "taxPercent": {
+          "type": "number",
+          "description": "Tax percentage applied."
+        },
+        "taxAmount": {
+          "type": "number",
+          "description": "Calculated tax amount."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "Discount amount subtracted from total."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Final total amount."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional payment or receipt notes."
+        },
+        "whatsappMessage": {
+          "type": "string",
+          "description": "Formatted or AI-polished WhatsApp message body."
+        },
+        "aiSummary": {
+          "type": "string",
+          "description": "AI-generated summary for scanned or parsed records."
+        },
+        "issueDateText": {
+          "type": "string",
+          "description": "Human-readable bill or receipt date (e.g. 2026-12-10)."
+        },
+        "sourceMethod": {
+          "type": "string",
+          "enum": ["MANUAL", "AI_SCAN", "AI_TEXT"],
+          "description": "How this record was created."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "recordType",
+        "invoiceNumber",
+        "partyName",
+        "partyPhone",
+        "category",
+        "currency",
+        "status",
+        "lineItems",
+        "subtotal",
+        "taxPercent",
+        "taxAmount",
+        "discountAmount",
+        "totalAmount",
+        "notes",
+        "whatsappMessage",
+        "aiSummary",
+        "issueDateText",
+        "sourceMethod",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserBusinessProfile"
+      },
+      "description": "Stores each authenticated user's business profile and default WhatsApp billing settings."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/BillRecord"
+      },
+      "description": "Stores bills, invoices, and AI-scanned receipts scoped strictly to the owning user."
+    }
+  }
+}
